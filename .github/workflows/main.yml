@@ -9,6 +9,10 @@ on:
     branches:
       - main
 
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
 jobs:
   release-plz:
     name: Release-plz
@@ -21,7 +25,9 @@ jobs:
           token: ${{ secrets.RELEASE_PLZ_TOKEN }}
           persist-credentials: false
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
       - name: Run release-plz
         uses: MarcoIeni/release-plz-action@v0.5
         env:
