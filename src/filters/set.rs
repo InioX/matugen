@@ -1,4 +1,4 @@
-use colorsys::{ColorAlpha, Hsl, Rgb};
+use colorsys::{Hsl, Rgb};
 
 use matugen_parser::{
     expect_args, {Engine, FilterError, FilterReturnType, SpannedValue},

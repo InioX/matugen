@@ -1,4 +1,4 @@
-use colorsys::{ColorAlpha, Hsl, Rgb as ColorSysRgb};
+use colorsys::{Hsl, Rgb as ColorSysRgb};
 
 pub fn format_hex(color: &ColorSysRgb) -> String {
     color.to_hex_string()

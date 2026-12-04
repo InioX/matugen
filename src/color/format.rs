@@ -1,4 +1,4 @@
-use colorsys::{ColorAlpha, Hsl, Rgb};
+use colorsys::{Hsl, Rgb};
 use material_colors::color::Argb;
 
 pub fn argb_from_rgb(color: &Rgb) -> Argb {
@@ -16,20 +16,15 @@ pub fn argb_from_hsl(color: &Hsl) -> Argb {
 }
 
 pub fn rgb_from_argb(color: Argb) -> Rgb {
-    Rgb::from([
-        color.red as f64,
-        color.green as f64,
-        color.blue as f64,
-        color.alpha as f64,
-    ])
+    Rgb::from([color.red, color.green, color.blue, color.alpha])
 }
 
 pub fn hsl_from_argb(color: Argb) -> Hsl {
-    rgb_from_argb(color).as_ref().into()
+    Hsl::from(rgb_from_argb(color))
 }
 
 pub fn hsl_from_rgb(color: Rgb) -> Hsl {
-    color.as_ref().into()
+    Hsl::from(color)
 }
 
 pub fn format_hex(color: &Rgb) -> String {

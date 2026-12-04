@@ -93,7 +93,7 @@ impl From<Rgb> for FilterReturnType {
 
 impl From<&Rgb> for FilterReturnType {
     fn from(value: &Rgb) -> Self {
-        FilterReturnType::Rgb(value.clone())
+        FilterReturnType::Rgb(*value)
     }
 }
 
@@ -105,7 +105,7 @@ impl From<Hsl> for FilterReturnType {
 
 impl From<&Hsl> for FilterReturnType {
     fn from(value: &Hsl) -> Self {
-        FilterReturnType::Hsl(value.clone())
+        FilterReturnType::Hsl(*value)
     }
 }
 

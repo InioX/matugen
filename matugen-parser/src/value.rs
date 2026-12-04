@@ -1,7 +1,4 @@
-use std::{
-    fmt::{self},
-    str::FromStr,
-};
+use std::fmt::{self};
 
 use chumsky::span::SimpleSpan;
 use colorsys::{Hsl, Rgb};
@@ -107,11 +104,11 @@ impl fmt::Display for Value {
             Value::Float(v) => write!(f, "{}", format_float(*v)),
             Value::Bool(v) => write!(f, "{}", v),
             Value::Color(color) | Value::LazyColor { color, scheme: _ } => {
-                let formats = format_color_all(color.clone());
+                let formats = format_color_all(*color);
                 write!(f, "{:?}", formats)
             }
             Value::HslColor(color) => {
-                let formats = format_color_all(color.clone().into());
+                let formats = format_color_all((*color).into());
                 write!(f, "{:?}", formats)
             }
             Value::Map(v) => write!(f, "{:?}", v),
@@ -193,10 +190,14 @@ impl From<serde_json::Value> for Value {
                 }
             }
             serde_json::Value::String(s) => {
-                if let Ok(color) = Rgb::from_str(&s) {
-                    Value::Color(color)
-                } else {
-                    Value::Ident(s)
+                // only rgb() / rgba(), as with colorsys 0.7 (since 1.0 parse reads hex too)
+                let is_rgb_fn = s
+                    .trim_start()
+                    .get(..3)
+                    .is_some_and(|p| p.eq_ignore_ascii_case("rgb"));
+                match s.parse::<Rgb>() {
+                    Ok(color) if is_rgb_fn => Value::Color(color),
+                    _ => Value::Ident(s),
                 }
             }
             serde_json::Value::Array(arr) => {

@@ -1,5 +1,5 @@
 use chumsky::span::SimpleSpan;
-use colorsys::{ColorAlpha, Hsl, Rgb};
+use colorsys::{Hsl, Rgb};
 use indexmap::IndexMap;
 
 use crate::{
@@ -15,6 +15,8 @@ use crate::color::format::{
 };
 
 use super::Engine;
+
+const FALLBACK_COLOR: Rgb = Rgb::new(255.0, 255.0, 255.0);
 
 pub const FORMATS: &[&str] = &[
     "hex",
@@ -392,7 +394,7 @@ impl Engine {
                 self.errors.add(e);
 
                 if keywords[0] == "colors" {
-                    Value::Color(Rgb::from_hex_str("#ffffff").unwrap())
+                    Value::Color(FALLBACK_COLOR)
                 } else {
                     Value::Ident(String::from(""))
                 }
@@ -698,7 +700,7 @@ impl Engine {
 
                         match &is_color {
                             false => FilterReturnType::from(String::from("")),
-                            true => FilterReturnType::from(Rgb::from_hex_str("#ffffff").unwrap()),
+                            true => FilterReturnType::from(FALLBACK_COLOR),
                         }
                     }
                 };
@@ -765,7 +767,7 @@ impl Engine {
                 self.errors.add(error);
                 Ok(FilterReturnType::from(
                     // This is a color so that when you chain filters that aren't found, it wont return FilterError::ColorFilterOnString
-                    Rgb::from_hex_str("#ffffff").unwrap(),
+                    FALLBACK_COLOR,
                 ))
             }
         }
