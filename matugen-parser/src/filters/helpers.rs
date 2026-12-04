@@ -195,8 +195,8 @@ impl ExpectFromValue for f64 {
 impl ExpectFromValue for Rgb {
     fn expect_from(value: &Value) -> Result<Self, String> {
         match value {
-            Value::Color(color) => Ok(color.clone()),
-            Value::LazyColor { color, scheme: _ } => Ok(color.clone()),
+            Value::Color(color) => Ok(*color),
+            Value::LazyColor { color, scheme: _ } => Ok(*color),
             other => Err(other.variant_name()),
         }
     }
@@ -205,7 +205,7 @@ impl ExpectFromValue for Rgb {
 impl ExpectFromValue for Hsl {
     fn expect_from(value: &Value) -> Result<Self, String> {
         match value {
-            Value::HslColor(color) => Ok(color.clone()),
+            Value::HslColor(color) => Ok(*color),
             other => Err(other.variant_name()),
         }
     }

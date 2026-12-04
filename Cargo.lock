@@ -497,9 +497,9 @@ checksum = "d3fd119d74b830634cea2a0f58bbd0d54540518a14397557951e79340abc28c0"
 
 [[package]]
 name = "colorsys"
-version = "0.7.3"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65036b2f761dc2d20b4634890f73bdbad811d5edb677f84fd652ae9256051fcb"
+checksum = "56f0ece3ac823eff59da17d56dd38d7174c987bdfb99bcdc560c3a8dd941ee37"
 dependencies = [
  "serde",
 ]

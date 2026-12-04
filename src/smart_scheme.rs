@@ -65,7 +65,7 @@ fn detect_mode(image: &DynamicImage) -> SchemesEnum {
     let resized = image.resize_exact(1, 1, FilterType::Lanczos3);
     let pixel = resized.get_pixel(0, 0);
 
-    let rgb = Rgb::from((pixel[0] as f64, pixel[1] as f64, pixel[2] as f64));
+    let rgb = Rgb::from([pixel[0], pixel[1], pixel[2]]);
     let argb = argb_from_rgb(&rgb);
     let hct: Hct = argb.into();
 
