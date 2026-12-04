@@ -35,7 +35,7 @@ impl PaletteBackend for WalBackend {
 
         let mut colors: Vec<Rgb> = centroids
             .into_iter()
-            .map(|c| Rgb::new(c[0].into(), c[1].into(), c[2].into(), None))
+            .map(|c| Rgb::new(c[0].into(), c[1].into(), c[2].into()))
             .collect();
 
         colors.sort_by(|a, b| {

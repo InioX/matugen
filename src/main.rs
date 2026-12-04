@@ -435,7 +435,7 @@ impl State {
                 /// {{ "#336699" | to_color | saturate: 20.0, "hsl" }}
                 ///
                 /// Float - saturation amount
-                /// String - color space (hsl or hsv)
+                /// String - color space (hsl)
                 "saturate" => crate::filters::saturate,
 
                 /// Blends two colors together using hue blending

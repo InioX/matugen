@@ -23,12 +23,12 @@ pub fn parse_css_color(string: &str) -> Result<Rgb, ParseColorError> {
     match Color::from_str(string) {
         Ok(v) => {
             let alpha = if v.a.is_nan() { 1.0 } else { v.a };
-            Ok(Rgb::new(
-                v.r as f64 * 255.0,
-                v.g as f64 * 255.0,
-                v.b as f64 * 255.0,
-                Some(alpha.into()),
-            ))
+            Ok(Rgb::from_ratio_alpha([
+                v.r.into(),
+                v.g.into(),
+                v.b.into(),
+                alpha.into(),
+            ]))
         }
         Err(e) => Err(e),
     }
