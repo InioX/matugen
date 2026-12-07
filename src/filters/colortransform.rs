@@ -1,5 +1,5 @@
 use color_eyre::eyre::Context;
-use colorsys::{ColorTransform, Hsl, Rgb, SaturationInSpace};
+use colorsys::{Hsl, Rgb};
 use material_colors::blend::{harmonize as md3_harmonize, hct_hue};
 
 use crate::color::{
@@ -12,21 +12,19 @@ use matugen_parser::{
     expect_args, Engine, FilterError, FilterReturnType, SpannedValue,
 };
 
-fn adjust_rgb_lightness(color: &mut Rgb, amount: f64, threshold: f64) {
-    let hsl = Hsl::from(color.clone());
-
-    if hsl.lightness() < threshold {
-        color.lighten(amount);
+fn adjust_rgb_lightness(color: Rgb, amount: f64, threshold: f64) -> Rgb {
+    if Hsl::from(color).lightness() < threshold {
+        color.lighten(amount)
     } else {
-        color.lighten(-amount);
+        color.lighten(-amount)
     }
 }
 
-fn adjust_hsl_lightness(color: &mut Hsl, amount: f64, threshold: f64) {
+fn adjust_hsl_lightness(color: Hsl, amount: f64, threshold: f64) -> Hsl {
     if color.lightness() < threshold {
-        color.lighten(amount);
+        color.lighten(amount)
     } else {
-        color.lighten(-amount);
+        color.lighten(-amount)
     }
 }
 
@@ -38,14 +36,8 @@ pub(crate) fn invert(
 ) -> Result<FilterReturnType, FilterError> {
     match original {
         FilterReturnType::String(_) => Err(FilterError::ColorFilterOnString),
-        FilterReturnType::Rgb(mut color) => {
-            color.invert();
-            Ok(FilterReturnType::Rgb(color))
-        }
-        FilterReturnType::Hsl(mut color) => {
-            color.invert();
-            Ok(FilterReturnType::Hsl(color))
-        }
+        FilterReturnType::Rgb(color) => Ok(FilterReturnType::Rgb(color.invert())),
+        FilterReturnType::Hsl(color) => Ok(FilterReturnType::Hsl(color.rotate_hue(180.0))),
         FilterReturnType::Bool(_) => Err(FilterError::ColorFilterOnBool),
     }
 }
@@ -58,14 +50,8 @@ pub(crate) fn grayscale(
 ) -> Result<FilterReturnType, FilterError> {
     match original {
         FilterReturnType::String(_) => Err(FilterError::ColorFilterOnString),
-        FilterReturnType::Rgb(mut color) => {
-            color.grayscale_simple();
-            Ok(FilterReturnType::Rgb(color))
-        }
-        FilterReturnType::Hsl(mut color) => {
-            color.grayscale_simple();
-            Ok(FilterReturnType::Hsl(color))
-        }
+        FilterReturnType::Rgb(color) => Ok(FilterReturnType::Rgb(color.grayscale())),
+        FilterReturnType::Hsl(color) => Ok(FilterReturnType::Hsl(color.grayscale())),
         FilterReturnType::Bool(_) => Err(FilterError::ColorFilterOnBool),
     }
 }
@@ -81,14 +67,8 @@ pub(crate) fn lighten(
 
     match original {
         FilterReturnType::String(_) => Err(FilterError::ColorFilterOnString),
-        FilterReturnType::Rgb(mut color) => {
-            color.lighten(amt);
-            Ok(FilterReturnType::Rgb(color))
-        }
-        FilterReturnType::Hsl(mut color) => {
-            color.grayscale_simple();
-            Ok(FilterReturnType::Hsl(color))
-        }
+        FilterReturnType::Rgb(color) => Ok(FilterReturnType::Rgb(color.lighten(amt))),
+        FilterReturnType::Hsl(color) => Ok(FilterReturnType::Hsl(color.grayscale())),
         FilterReturnType::Bool(_) => Err(FilterError::ColorFilterOnBool),
     }
 }
@@ -105,14 +85,12 @@ pub(crate) fn auto_lighten(
 
     match original {
         FilterReturnType::String(_) => Err(FilterError::ColorFilterOnString),
-        FilterReturnType::Rgb(mut color) => {
-            adjust_rgb_lightness(&mut color, amt, threshold);
-            Ok(FilterReturnType::Rgb(color))
-        }
-        FilterReturnType::Hsl(mut color) => {
-            adjust_hsl_lightness(&mut color, amt, threshold);
-            Ok(FilterReturnType::Hsl(color))
-        }
+        FilterReturnType::Rgb(color) => Ok(FilterReturnType::Rgb(adjust_rgb_lightness(
+            color, amt, threshold,
+        ))),
+        FilterReturnType::Hsl(color) => Ok(FilterReturnType::Hsl(adjust_hsl_lightness(
+            color, amt, threshold,
+        ))),
         FilterReturnType::Bool(_) => Err(FilterError::ColorFilterOnBool),
     }
 }
@@ -125,27 +103,17 @@ pub(crate) fn saturate(
 ) -> Result<FilterReturnType, FilterError> {
     let (amt, space) = expect_args!(args, f64, String);
 
-    let saturation = match space.as_str() {
-        a if a.to_lowercase() == "hsl" => SaturationInSpace::Hsl(amt),
-        a if a.to_lowercase() == "hsv" => SaturationInSpace::Hsv(amt),
-        _ => {
-            return Err(FilterError::UnexpectedStringValue {
-                expected: "hsv, hsl".to_owned(),
-                span: args[1].span,
-            })
-        }
-    };
+    if !space.eq_ignore_ascii_case("hsl") {
+        return Err(FilterError::UnexpectedStringValue {
+            expected: "hsl".to_owned(),
+            span: args[1].span,
+        });
+    }
 
     match original {
         FilterReturnType::String(_) => Err(FilterError::ColorFilterOnString),
-        FilterReturnType::Rgb(mut color) => {
-            color.saturate(saturation);
-            Ok(FilterReturnType::Rgb(color))
-        }
-        FilterReturnType::Hsl(mut color) => {
-            color.saturate(saturation);
-            Ok(FilterReturnType::Hsl(color))
-        }
+        FilterReturnType::Rgb(color) => Ok(FilterReturnType::Rgb(color.saturate(amt))),
+        FilterReturnType::Hsl(color) => Ok(FilterReturnType::Hsl(color.saturate(amt))),
         FilterReturnType::Bool(_) => Err(FilterError::ColorFilterOnBool),
     }
 }

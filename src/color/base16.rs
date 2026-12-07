@@ -86,8 +86,8 @@ pub fn generate_base16_scheme_from_color(
 
     let hsl: Hsl = color.into();
     let (source_hue, source_sat, source_lit) = (hsl.hue(), hsl.saturation(), hsl.lightness());
-    let base00: Rgb = Hsl::new(source_hue, source_sat * 0.3, source_lit * 1.5, None).into();
-    let base05: Rgb = Hsl::new(source_hue, source_sat * 0.7, source_lit * 0.2, None).into();
+    let base00: Rgb = Hsl::new(source_hue, source_sat * 0.3, source_lit * 1.5).into();
+    let base05: Rgb = Hsl::new(source_hue, source_sat * 0.7, source_lit * 0.2).into();
 
     let gray_ramp = interpolate_grays(&base00, &base05, dark);
     for (i, &name) in GRAY_NAMES.iter().enumerate() {
