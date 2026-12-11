@@ -4,12 +4,13 @@ use material_colors::{
     color::{Argb, Lab},
     dynamic_color::{DynamicScheme, MaterialDynamicColors, Variant as MaterialColorsVariant},
     hct::Cam16,
-    image::{FilterType, ImageReader},
+    image::{FilterType, Image},
     quantize::{Quantizer, QuantizerCelebi},
     score::Score,
     theme::{ColorGroup, CustomColor, CustomColorGroup},
 };
 
+use crate::util::image::open_image;
 use crate::UNDERLINE_STYLE;
 use crate::{
     color::math::{get_color_distance_lab, get_color_distance_lab_from_str, lightness, value},
@@ -257,7 +258,7 @@ pub fn get_scored_colors_from_image(
     filter_type: FilterType,
     fallback_color: Option<Argb>,
 ) -> Result<Vec<Argb>, Report> {
-    let mut original = ImageReader::open(path)?;
+    let mut original = Image::new(open_image(path)?.into_rgba8());
     let image = original.resize(112, 112, filter_type);
     let pixels: Vec<Argb> = image
         .as_pixels()
@@ -335,9 +336,12 @@ fn get_comparison_values(a: &Argb, b: &Argb, pref: &SelectionPreference) -> (f32
 
 #[cfg(feature = "web-image")]
 pub fn get_source_color_from_web_image(url: &str, filter_type: FilterType) -> Result<Argb, Report> {
+    use crate::util::image::read_image;
+    use material_colors::image::ImageReader;
+
     let bytes = reqwest::blocking::get(url)?.bytes()?;
     Ok(ImageReader::extract_color(
-        ImageReader::read(&bytes)?.resize(128, 128, filter_type),
+        Image::new(read_image(&bytes)?.into_rgba8()).resize(128, 128, filter_type),
     ))
 }
 
