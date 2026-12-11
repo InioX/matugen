@@ -1,11 +1,12 @@
 use std::path::Path;
 
 use color_eyre::Report;
-use image::{imageops::FilterType, DynamicImage, GenericImageView, ImageReader};
+use image::{imageops::FilterType, DynamicImage, GenericImageView};
 use material_colors::hct::Hct;
 
 use crate::color::format::argb_from_rgb;
 use crate::scheme::{SchemeTypes, SchemesEnum};
+use crate::util::image::open_image;
 use colorsys::Rgb;
 
 pub struct SmartOpts {
@@ -77,7 +78,7 @@ fn detect_mode(image: &DynamicImage) -> SchemesEnum {
 }
 
 pub fn get_smart_opts(image_path: &Path) -> Result<SmartOpts, Report> {
-    let img = ImageReader::open(image_path)?.decode()?;
+    let img = open_image(image_path)?;
     let thumb = img.thumbnail(128, 128);
 
     let mode = detect_mode(&thumb);

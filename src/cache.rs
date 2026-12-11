@@ -8,11 +8,13 @@ use std::{
 use crate::{
     color::color::Source,
     scheme::{SchemeTypes, Schemes},
-    util::config::{get_proj_path, ProjectDirsTypes},
+    util::{
+        config::{get_proj_path, ProjectDirsTypes},
+        image::open_image,
+    },
 };
 use crate::{ERROR_HL_STYLE, SUCCESS_HL_STYLE, UNDERLINE_STYLE};
 use color_eyre::Report;
-use image::ImageReader;
 use indexmap::IndexMap;
 use material_colors::color::Argb;
 use owo_colors::{OwoColorize, Stream::Stdout};
@@ -280,7 +282,7 @@ fn get_cache(source: &Source) -> Option<String> {
 }
 
 fn hash_image_from_path(path: &str) -> Result<String, Report> {
-    let img = ImageReader::open(path)?.with_guessed_format()?.decode()?;
+    let img = open_image(path)?;
     let bytes = img.into_bytes();
 
     let mut hasher = Sha256::new();
