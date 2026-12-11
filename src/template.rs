@@ -154,12 +154,10 @@ impl TemplateFile<'_> {
 
             self.engine.add_template(name.to_string(), data);
 
-            for output_path in output_paths_absolute {
-                paths_hashmap.insert(
-                    name.to_string(),
-                    (input_path_absolute.to_path_buf(), output_path),
-                );
-            }
+            paths_hashmap.insert(
+                name.to_string(),
+                (input_path_absolute.to_path_buf(), output_paths_absolute),
+            );
 
             if let Some(old) = old_syntax {
                 self.engine.set_syntax(old);
@@ -265,7 +263,7 @@ impl TemplateFile<'_> {
 
     fn process_template(
         &mut self,
-        paths_hashmap: &HashMap<String, (PathBuf, PathBuf)>,
+        paths_hashmap: &HashMap<String, (PathBuf, Vec<PathBuf>)>,
         name: &String,
         template: &Template,
         length: usize,
@@ -289,7 +287,7 @@ fn process_template_with_engine(
     engine: &mut Engine,
     state: &State,
     scheme_cache: &HashMap<SchemeTypes, SchemeCacheEntry>,
-    paths_hashmap: &HashMap<String, (PathBuf, PathBuf)>,
+    paths_hashmap: &HashMap<String, (PathBuf, Vec<PathBuf>)>,
     name: &String,
     template: &Template,
     length: usize,
@@ -327,18 +325,20 @@ fn process_template_with_engine(
     }
 
     if template.output_path.is_some() {
-        let (input_path_absolute, output_path_absolute) = paths_hashmap
+        let (input_path_absolute, output_paths_absolute) = paths_hashmap
             .get(name)
             .wrap_err("Failed to get the input and output paths from hashmap")?;
 
-        debug!(
-            "Trying to write the {} template from {} to {}",
-            name,
-            input_path_absolute.display(),
-            output_path_absolute.display()
-        );
+        for output_path_absolute in output_paths_absolute {
+            debug!(
+                "Trying to write the {} template from {} to {}",
+                name,
+                input_path_absolute.display(),
+                output_path_absolute.display()
+            );
 
-        render_and_write_template(engine, state, name, output_path_absolute, length, index)?;
+            render_and_write_template(engine, state, name, output_path_absolute, length, index)?;
+        }
     }
 
     if let Some(hook) = &template.post_hook {
