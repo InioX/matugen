@@ -2,7 +2,7 @@ use crate::util::arguments::Cli;
 use crate::{
     color::{
         base16::{generate_base16_schemes, Backend},
-        color::{get_source_color, Source},
+        color::{get_source_color, ColorFormat, Source},
         format::argb_from_rgb,
         parse::parse_css_color,
     },
@@ -97,11 +97,20 @@ pub fn generate_schemes_and_theme(
     let source_color_index = args
         .source_color_index
         .or(config_file.config.source_color_index);
-    let source_color = match &args.source {
+    // A json source can name a `source_color`. Generate everything from it like
+    // `matugen color hex`, the file is merged on top later.
+    let json_color = match &args.source {
+        Source::Json { path } => json_source_color(&PathBuf::from(path))?,
+        _ => None,
+    };
+    let color_source = json_color.map(Source::Color);
+    let source = color_source.as_ref().unwrap_or(&args.source);
+
+    let source_color = match source {
         Source::Json { path: _ } => None,
         _ => Some(
             (get_source_color(
-                &args.source,
+                source,
                 &args.resize_filter,
                 parsed_fallback_color,
                 &config_file.config.prefer,
@@ -136,14 +145,11 @@ pub fn generate_schemes_and_theme(
         None => (None, None),
     };
 
-    let base_16 = match &args.source {
+    let base_16 = match source {
         Source::Json { path: _ } => None,
         _ => Some(
-            generate_base16_schemes(
-                &args.source,
-                args.base16_backend.clone().unwrap_or(Backend::Wal),
-            )
-            .wrap_err("Failed to generate base16 color schemes.")?,
+            generate_base16_schemes(source, args.base16_backend.clone().unwrap_or(Backend::Wal))
+                .wrap_err("Failed to generate base16 color schemes.")?,
         ),
     };
 
@@ -203,6 +209,54 @@ pub fn get_syntax(
     }
 
     syntax
+}
+
+/// The `source_color` of a json source, if it has one.
+pub fn json_source_color(path: &PathBuf) -> Result<Option<ColorFormat>, Report> {
+    let json = json_from_file(path)?;
+    match json.get("source_color") {
+        None => Ok(None),
+        Some(Value::String(string)) => Ok(Some(ColorFormat::Hex {
+            string: string.to_owned(),
+        })),
+        Some(_) => Err(Report::msg(
+            "'source_color' in the json source must be a string like \"#ffbf9b\"",
+        )),
+    }
+}
+
+/// The `default_mode` of a json source, if it has one.
+pub fn json_default_mode(json: &Value) -> Result<Option<SchemesEnum>, Report> {
+    match json.get("default_mode").and_then(Value::as_str) {
+        None => Ok(None),
+        Some("dark") => Ok(Some(SchemesEnum::Dark)),
+        Some("light") => Ok(Some(SchemesEnum::Light)),
+        Some(other) => Err(Report::msg(format!(
+            "'default_mode' in the json source must be \"dark\" or \"light\", got \"{other}\""
+        ))),
+    }
+}
+
+/// Fills the missing `default` of every color in `colors` and `base16` with its
+/// `mode` value, so a json source only needs `dark` and `light`.
+pub fn fill_default_entries(json: &mut Value, mode: SchemesEnum) {
+    let mode = mode.to_string();
+    for group in ["colors", "base16"] {
+        let Some(colors) = json.get_mut(group).and_then(Value::as_object_mut) else {
+            continue;
+        };
+        for color in colors.values_mut() {
+            let Some(entry) = color.as_object_mut() else {
+                continue;
+            };
+            if entry.contains_key("default") {
+                continue;
+            }
+            if let Some(value) = entry.get(&mode).cloned() {
+                entry.insert("default".to_owned(), value);
+            }
+        }
+    }
 }
 
 pub fn json_from_file(path: &PathBuf) -> Result<serde_json::Value, Report> {
@@ -288,5 +342,38 @@ pub fn parse_fallback_color(config_file: &ConfigFile) -> Result<Option<Argb>, Re
             Ok(Some(argb_from_rgb(&c)))
         }
         None => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod json_source_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn default_mode_fills_missing_defaults_only() {
+        let mut json = json!({
+            "default_mode": "light",
+            "colors": {
+                "primary": { "dark": { "color": "#111111" }, "light": { "color": "#222222" } },
+                "secondary": {
+                    "dark": { "color": "#111111" },
+                    "light": { "color": "#222222" },
+                    "default": { "color": "#333333" }
+                }
+            },
+            "base16": { "base00": { "dark": { "color": "#000000" }, "light": { "color": "#ffffff" } } }
+        });
+        let mode = json_default_mode(&json).unwrap().unwrap();
+        fill_default_entries(&mut json, mode);
+        assert_eq!(json["colors"]["primary"]["default"]["color"], "#222222");
+        assert_eq!(json["colors"]["secondary"]["default"]["color"], "#333333");
+        assert_eq!(json["base16"]["base00"]["default"]["color"], "#ffffff");
+    }
+
+    #[test]
+    fn default_mode_is_optional_and_validated() {
+        assert!(json_default_mode(&json!({})).unwrap().is_none());
+        assert!(json_default_mode(&json!({ "default_mode": "dim" })).is_err());
     }
 }

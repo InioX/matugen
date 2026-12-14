@@ -21,8 +21,8 @@ use crate::{
     cache::ImageCache,
     color::color::{get_filter, get_scored_colors_from_image, Source},
     helpers::{
-        apply_opacity_to_schemes, generate_schemes_and_theme, get_syntax, json_from_file,
-        merge_json, merge_json_source, parse_fallback_color,
+        apply_opacity_to_schemes, fill_default_entries, generate_schemes_and_theme, get_syntax,
+        json_default_mode, json_from_file, merge_json, merge_json_source, parse_fallback_color,
     },
     scheme::{SchemeTypes, SchemesEnum},
     template::get_absolute_path,
@@ -255,7 +255,7 @@ impl State {
         self.add_engine_filters(&mut engine);
 
         let mut json = match &self.args.source {
-            Source::Json { path } => json_from_file(&PathBuf::from(path))?,
+            Source::Json { path } => self.json_source(json, &PathBuf::from(path))?,
             _ => merge_json_source(
                 json,
                 &self.schemes,
@@ -304,6 +304,29 @@ impl State {
         engine.add_context(json.clone());
 
         Ok((engine, json))
+    }
+
+    /// The render data for a json source. With a `source_color`, everything generated
+    /// from it is the base and the file is merged on top. `default_mode` picks which
+    /// scheme fills the missing `default` entries.
+    fn json_source(&self, render_data: Value, path: &PathBuf) -> Result<Value, Report> {
+        let mut file = json_from_file(path)?;
+        let file_mode = json_default_mode(&file)?;
+        if let Some(mode) = file_mode {
+            fill_default_entries(&mut file, mode);
+        }
+
+        if self.schemes.is_none() {
+            return Ok(file);
+        }
+
+        let mode = file_mode.unwrap_or(self.default_scheme);
+        let mut json =
+            merge_json_source(render_data, &self.schemes, &self.base16, &self.theme, mode)?;
+        json["mode"] = Value::String(mode.to_string());
+        json["is_dark_mode"] = Value::Bool(matches!(mode, SchemesEnum::Dark));
+        merge_json(&mut json, file);
+        Ok(json)
     }
 
     fn save_cache(&self, _json: &Value) -> Result<(), Report> {
